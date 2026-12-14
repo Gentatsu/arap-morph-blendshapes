@@ -67,3 +67,19 @@ Run each command from `code/`. Outputs go to `results/` and `figures/` at the re
 ## Licence
 
 MIT, see `LICENSE`. The meshes keep their original terms.
+
+## Citing
+
+If you use this code or the method in your work, please cite:
+
+```bibtex
+@article{bhandari2026arapblendshapes,
+  author  = {Naval Bhandari},
+  title   = {Exact As-Rigid-As-Possible Morphs as Game-Engine Blendshapes},
+  journal = {Journal of Computer Graphics Techniques},
+  note    = {Submitted},
+  year    = {2026}
+}
+```
+
+GitHub's "Cite this repository" button uses `CITATION.cff`.

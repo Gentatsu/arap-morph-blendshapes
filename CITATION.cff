@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code or the method, please cite the paper below."
+title: "arap-morph-blendshapes"
+authors:
+  - family-names: Bhandari
+    given-names: Naval
+    orcid: "https://orcid.org/0000-0001-5943-4434"
+license: MIT
+repository-code: "https://github.com/Gentatsu/arap-morph-blendshapes"
+preferred-citation:
+  type: article
+  title: "Exact As-Rigid-As-Possible Morphs as Game-Engine Blendshapes"
+  authors:
+    - family-names: Bhandari
+      given-names: Naval
+      orcid: "https://orcid.org/0000-0001-5943-4434"
+  journal: "Journal of Computer Graphics Techniques (submitted)"
+  year: 2026
