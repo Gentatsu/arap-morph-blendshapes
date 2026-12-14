@@ -348,8 +348,8 @@ def export_and_check(cases, need):
         nodes = cheb_nodes(k)
         ex = Exact(m)
         ts = np.array(
-            [0.13, 0.135, 0.37, 0.375, 0.5, 0.505, 0.71, 0.715, 0.94, 0.945]
-        )  # keys, midpoints
+            [0.13, 0.1305, 0.37, 0.3705, 0.5, 0.5005, 0.71, 0.7105, 0.94, 0.9405]
+        )  # 101-grid times and midpoints between glTF keys
         poly = np.einsum("tk,knd->tnd", lagrange(nodes, ts), ex(nodes))
         np.savez(
             f"{gdir}/{name}_exact.npz",
