@@ -2,7 +2,8 @@
 
 Per case at its Chebyshev k: worst vertex deviation from the polynomial rig, as a fraction of the diagonal; also
 collocation conditioning and control-mesh size. Writes ../results/blendshape/{playback,collocation}.csv.
-`python exp_playback.py gltf` re-exports the twist and horse-3 glTF rigs and replays them in Blender.
+`python exp_playback.py gltf` re-exports the twist and horse-3 glTF rigs and replays them in Blender;
+`python exp_playback.py gltf-all` does the same for the Bernstein rigs of all 62 cases (blender_check_all.csv).
 """
 
 import csv
@@ -132,5 +133,17 @@ def gltf():
     export_and_check([tw, ("horse03", V, F, Morph(V, U, F))], need())
 
 
+def gltf_all():
+    export_and_check(
+        itertools.chain(synthetic(), real()),
+        need(),
+        forms=("bernstein",),
+        tag="_all",
+        gdir=f"{OUT}/gltf_all",
+    )
+
+
 if __name__ == "__main__":
-    gltf() if sys.argv[1:] == ["gltf"] else main()
+    dict(gltf=gltf, **{"gltf-all": gltf_all}).get(
+        sys.argv[1] if sys.argv[1:] else "", main
+    )()

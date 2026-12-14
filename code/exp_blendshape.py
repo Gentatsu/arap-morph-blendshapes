@@ -308,9 +308,7 @@ def write_gltf(path, B, F, nodes, form):
         animations=[
             dict(
                 name="morph",
-                samplers=[
-                    dict(input=nt + 2, output=nt + 3, interpolation="LINEAR")
-                ],
+                samplers=[dict(input=nt + 2, output=nt + 3, interpolation="LINEAR")],
                 channels=[dict(sampler=0, target=dict(node=0, path="weights"))],
             )
         ],
@@ -338,9 +336,10 @@ def write_gltf(path, B, F, nodes, form):
         )
 
 
-def export_and_check(cases, need):
+def export_and_check(
+    cases, need, forms=("bernstein", "lagrange"), tag="", gdir=f"{OUT}/gltf"
+):
     """glTF per case at its Chebyshev k for < 1e-3; Blender (background) plays it back at 5 t values."""
-    gdir = f"{OUT}/gltf"
     os.makedirs(gdir, exist_ok=True)
     spec = []
     for name, V, F, m in cases:
@@ -360,7 +359,7 @@ def export_and_check(cases, need):
             w_bernstein=bernstein(k - 1, ts),
             w_lagrange=lagrange(nodes, ts),
         )
-        for form in ("bernstein", "lagrange"):
+        for form in forms:
             write_gltf(f"{gdir}/{name}_{form}.gltf", ex(nodes), F, nodes, form)
             spec.append(
                 dict(
@@ -380,7 +379,7 @@ def export_and_check(cases, need):
             "check_blendshape_blender.py",
             "--",
             os.path.abspath(f"{gdir}/spec.json"),
-            os.path.abspath(f"{OUT}/blender_check.csv"),
+            os.path.abspath(f"{OUT}/blender_check{tag}.csv"),
         ],
         capture_output=True,
         text=True,
