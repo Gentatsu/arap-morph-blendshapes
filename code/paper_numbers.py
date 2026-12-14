@@ -147,3 +147,27 @@ for r in rd("real/summary_mean.csv"):
         ),
         r["sym_err_max"],
     )
+
+print("\nSSDR, all 58 pairs: bones, median / min / max of max error, median fit s, refits")
+ss = rd("ssdr/ssdr.csv")
+for b in sorted({int(r["bones"]) for r in ss}):
+    rs = [r for r in ss if int(r["bones"]) == b]
+    e = [float(r["max_err"]) for r in rs]
+    print(
+        b,
+        len(rs),
+        f"{np.median(e):.2g} {min(e):.2g} {max(e):.2g}",
+        f"{np.median([float(r['fit_seconds']) for r in rs]):.3g}",
+        sum(r.get("init") == "kmeans" for r in rs),
+        all(int(r["bones_out"]) == b for r in rs),
+    )
+
+print("\nBlender playback, all cases (Bernstein rigs)")
+bl = rd("blendshape/blender_check_all.csv")
+for on_key in (True, False):
+    rs = [r for r in bl if (round(float(r["t"]) * 100, 6) % 1 == 0) == on_key]
+    print(
+        "on keys" if on_key else "between keys",
+        len({r["case"] for r in rs}),
+        *(f"{k} {max(float(r[k]) for r in rs):.2g}" for k in ("weight_err", "playback_err", "max_err")),
+    )

@@ -3,7 +3,8 @@
 Code for "Exact As-Rigid-As-Possible Morphs as Game-Engine Blendshapes" (Naval Bhandari).
 
 Given two poses of a triangle mesh with shared connectivity, `code/morph.py` solves surface ARAP
-interpolation with a constant, prefactored system matrix, with optional rotation lifting for turns past 180°.
+interpolation with a constant, prefactored system matrix, with optional rotation lifting for turns past 180°
+(breadth-first, `lift=True`, or the ACAP consistency step of Gao et al., `lift="acap"`).
 `code/exp_blendshape.py` compiles the morph into k morph targets: exact frames at Chebyshev–Lobatto times,
 rewritten as Bernstein control meshes so the weights stay in [0, 1], with an a-priori bound that picks k and a
 glTF 2.0 export. `code/certify.py` uses Bernstein coefficients to check that no triangle (2D) or tetrahedron
@@ -48,13 +49,15 @@ Run each command from `code/`. Outputs go to `results/` and `figures/` at the re
 | origin dependence of Liu's translation term: `results/limb/liu_origin.csv` | `uv run python exp_liu_origin.py` |
 | real pairs (Table 1): `results/real/*.csv` | `uv run python exp_real.py && uv run python exp_liu_real.py` |
 | faces moved by lifting: `results/real/lift_check.csv` | `uv run python exp_lift_check.py` |
+| breadth-first against ACAP lifting: `results/acap/*.csv` (run after `exp_real.py`) | `uv run python exp_acap.py` |
 | tessellation: `results/tessellation/summary.csv` | `uv run python exp_tessellation.py` |
 | timings: `results/timing/timing.csv` | `uv run python exp_timing.py` |
 | blendshapes against keyframes and PCA, the bound, glTF export and Blender check: `results/blendshape/*.csv` (about an hour) | `uv run python exp_blendshape.py` |
 | glTF playback, float32 and collocation numbers: `results/blendshape/{playback,collocation}.csv` | `uv run python exp_playback.py` |
 | re-export the twist and horse rigs and replay them in Blender: `results/blendshape/blender_check.csv` | `uv run python exp_playback.py gltf` |
+| the same for the Bernstein rigs of all 62 cases: `results/blendshape/blender_check_all.csv` | `uv run python exp_playback.py gltf-all` |
 | engine cost: `results/engine/engine.csv` | `uv run python exp_engine.py` |
-| SSDR baseline: `results/ssdr/ssdr.csv` (about 1.5 hours) | `uv run --extra ssdr python exp_ssdr.py` |
+| SSDR baseline: `results/ssdr/ssdr.csv` (about 1.5 hours; add case names, e.g. `camel03`, to refit only those) | `uv run --extra ssdr python exp_ssdr.py` |
 | no-inversion certificate: `results/certify/*.csv`, `figures/certify_rate.pdf` | `uv run --with tetgen python exp_certify.py` |
 | figures | `uv run python figures.py` |
 | every derived number quoted in the paper | `uv run python paper_numbers.py` |

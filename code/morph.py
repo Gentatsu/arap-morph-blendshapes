@@ -9,6 +9,7 @@ from collections import deque
 
 import numpy as np
 import scipy.sparse as sp
+import scipy.sparse.csgraph  # noqa: F401  (makes sp.csgraph available)
 import scipy.sparse.linalg as spla
 from scipy.spatial.transform import Rotation
 
@@ -104,6 +105,70 @@ def lift_rotations(rv, F, root=0, root_hint=None, adj=None):
     return out
 
 
+def lift_acap(rv, F, root=0, root_hint=None, adj=None, eps1=1e-6, eps2=1e-3):
+    """ACAP lifting (Gao et al. 2021, Eqs. 4-6) over element adjacency: axis signs o, then 2*pi offsets t.
+
+    Eq. 4 (max sum o_i o_j s_ij) starts from their BFS initialisation and is improved by single sign flips;
+    Eq. 6 (integer least squares) uses greedy rounding of the relaxed solution, as CoMISo does."""
+    adj = face_adjacency(F) if adj is None else adj
+    n = len(rv)
+    th = np.linalg.norm(rv, axis=1)
+    w = np.where(th[:, None] > 0, rv / np.maximum(th, 1e-300)[:, None], [1.0, 0, 0])
+    A = sp.triu(adj, 1).tocoo()
+    i, j = A.row, A.col
+    dot = np.einsum("ij,ij->i", w[i], w[j])
+    s = np.where(
+        (np.abs(dot) <= eps1) | (th[i] < eps2) | (th[j] < eps2), 0.0, np.sign(dot)
+    )
+    S = sp.coo_matrix((np.r_[s, s], (np.r_[i, j], np.r_[j, i])), shape=(n, n)).tocsr()
+    o, t = np.ones(n), np.zeros(n)
+    if root_hint is not None:  # root takes the 2*pi-equivalent nearest the hint
+        k = np.arange(-3, 4)[:, None]
+        cands = rv[root] + 2 * np.pi * k * w[root]
+        r = cands[np.argmin(np.linalg.norm(cands - root_hint, axis=1))]
+        o[root] = 1.0 if r @ w[root] >= 0 else -1.0
+        t[root] = np.round((r @ (o[root] * w[root]) - o[root] * th[root]) / (2 * np.pi))
+    ncomp, comp = sp.csgraph.connected_components(adj, directed=False)
+    roots = [root] + [
+        int(np.flatnonzero(comp == c)[0]) for c in range(ncomp) if c != comp[root]
+    ]
+    fixed = np.zeros(n, bool)
+    fixed[roots] = True
+    q = deque(roots)
+    while q:
+        f = q.popleft()
+        for g in adj.indices[adj.indptr[f] : adj.indptr[f + 1]]:
+            if not fixed[g]:
+                lo, hi = S.indptr[g], S.indptr[g + 1]
+                nb = S.indices[lo:hi]
+                o[g] = -1.0 if np.sum(S.data[lo:hi] * o[nb] * fixed[nb]) < 0 else 1.0
+                fixed[g] = True
+                q.append(g)
+    fixed[:] = False
+    fixed[roots] = True
+    while True:
+        bad = np.flatnonzero((o * (S @ o) < 0) & ~fixed)
+        if not len(bad):
+            break
+        for g in bad:
+            lo, hi = S.indptr[g], S.indptr[g + 1]
+            if o[g] * (S.data[lo:hi] @ o[S.indices[lo:hi]]) < 0:
+                o[g] = -o[g]
+    a = o * th
+    L = sp.csgraph.laplacian(adj.astype(float)).tocsr()
+    b = -(L @ a) / (2 * np.pi)
+    while not fixed.all():
+        fr = np.flatnonzero(~fixed)
+        x = np.atleast_1d(
+            spla.spsolve(L[fr][:, fr].tocsc(), b[fr] - L[fr][:, fixed] @ t[fixed])
+        )
+        dist = np.abs(x - np.round(x))
+        pick = dist <= max(0.05, np.sort(dist)[len(dist) // 10])
+        t[fr[pick]] = np.round(x[pick])
+        fixed[fr[pick]] = True
+    return ((a + 2 * np.pi * t) * o)[:, None] * w
+
+
 def interp_A(rv, S, t):
     """A(t) with A(t)^T = exp(t [rv]) ((1-t) I + t S)."""
     R = Rotation.from_rotvec(t * rv).as_matrix()
@@ -144,12 +209,13 @@ class Morph:
             rv, S = polar(Vs @ tets(dst, F))
             w = areas(src, F) if weights == "area" else np.ones(self.M)
             terms.append([w, Vs, rv, S, tmap])
-        if lift:
-            terms[0][2] = lift_rotations(terms[0][2], F, root, root_hint)
+        if lift:  # True or "bfs": breadth-first lifting; "acap": lift_acap
+            fn = lift_acap if lift == "acap" else lift_rotations
+            terms[0][2] = fn(terms[0][2], F, root, root_hint)
             if (
                 symmetric
             ):  # backward rotation is R^T: lift it to minus the forward branch
-                terms[1][2] = lift_rotations(terms[1][2], F, root, -terms[0][2][root])
+                terms[1][2] = fn(terms[1][2], F, root, -terms[0][2][root])
         self.terms = terms
 
         K = sum(w[:, None, None] * np.swapaxes(Vs, 1, 2) @ Vs for w, Vs, *_ in terms)

@@ -44,10 +44,20 @@ def test_identity_and_endpoints():
         {"translation": "liu2011"},
         {"symmetric": True},
         {"lift": True},
+        {"lift": "acap"},
     ):
         assert np.abs(Morph(V, V, F, **kw)(0.5) - V).max() < 1e-9, kw
         m = Morph(V, U, F, **kw)
         assert np.abs(m(0) - V).max() < 1e-9 and np.abs(m(1) - U).max() < 1e-9, kw
+
+
+def test_acap_lifts_twist():
+    Ut = shapes.twist(V, 1.5 * np.pi, 4)
+    th = [
+        np.linalg.norm(Morph(V, Ut, F, lift=lift).terms[0][2], axis=1).max()
+        for lift in (True, "acap")
+    ]
+    assert np.allclose(th, 1.5 * np.pi), th
 
 
 def test_real_pairs_compacts():
@@ -70,5 +80,6 @@ if __name__ == "__main__":
     test_schur_equals_full()
     test_symmetric()
     test_identity_and_endpoints()
+    test_acap_lifts_twist()
     test_real_pairs_compacts()
     print("ok")
