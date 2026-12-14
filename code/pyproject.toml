@@ -1,0 +1,12 @@
+[project]
+name = "rigid-morph"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib==3.10.*",
+    "numpy==2.2.*",
+    "scipy==1.15.*",
+]
+
+[project.optional-dependencies]
+ssdr = ["py-dem-bones==0.13.1"]  # exp_ssdr.py only
